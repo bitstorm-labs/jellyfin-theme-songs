@@ -6,7 +6,8 @@ namespace Jellyfin.Plugin.ThemeSongs;
 /// recorded even if Plex was unreachable. Otherwise a Plex that refuses everything (issue #22)
 /// would make every show transient forever and the sweep's failure streak would stop it before
 /// it reached the shows ThemerrDB does have.</remarks>
-public sealed class FallbackThemeProvider(IThemeProvider primary, IThemeProvider fallback) : IThemeProvider
+public sealed class FallbackThemeProvider(
+    IThemeProvider primary, IThemeProvider fallback, string primaryName = "Plex", string fallbackName = "ThemerrDB") : IThemeProvider
 {
     /// <summary>After this many primary failures in a row, stop asking the primary for the rest
     /// of the run. A blocked source answers instantly but still costs a request per show.</summary>
@@ -30,8 +31,8 @@ public sealed class FallbackThemeProvider(IThemeProvider primary, IThemeProvider
         if (second.Status == ThemeFetchStatus.Found) return second;
 
         var reason = first is null
-            ? $"ThemerrDB: {second.Reason} (Plex skipped after {PrimaryGiveUpAfter} failures in a row)"
-            : $"Plex: {first.Reason}; ThemerrDB: {second.Reason}";
+            ? $"{fallbackName}: {second.Reason} ({primaryName} skipped after {PrimaryGiveUpAfter} failures in a row)"
+            : $"{primaryName}: {first.Reason}; {fallbackName}: {second.Reason}";
         return second.Status == ThemeFetchStatus.NotFound
             ? ThemeFetchResult.NotFound(reason)
             : ThemeFetchResult.Transient(reason);

@@ -17,6 +17,25 @@
         <input is="emby-checkbox" type="checkbox" id="EnableItemAddedHook" />
         <span>Fetch a theme as soon as a series is added</span>
       </label>
+      <h3 class="sectionTitle">Your own Plex server (optional)</h3>
+      <div class="fieldDescription" style="margin-bottom:1em">
+        If you also run Plex, the plugin copies the themes your Plex server already has, before
+        trying any other source. Plex servers still receive themes even while tvthemes.plexapp.com
+        refuses other apps.
+      </div>
+      <div class="inputContainer">
+        <label class="inputLabel" for="PlexServerUrl">Plex server address</label>
+        <input id="PlexServerUrl" name="PlexServerUrl" type="url" is="emby-input" placeholder="http://192.168.1.10:32400" />
+      </div>
+      <div class="inputContainer">
+        <label class="inputLabel" for="PlexToken">Plex token</label>
+        <input id="PlexToken" name="PlexToken" type="password" is="emby-input" autocomplete="off" />
+        <div class="fieldDescription">
+          <a is="emby-linkbutton" class="button-link" href="https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/" target="_blank">How to find your Plex token</a>.
+          It's stored in Jellyfin's plugin settings and only sent to the address above.
+        </div>
+      </div>
+      <h3 class="sectionTitle">YouTube backup (optional)</h3>
       <label class="checkboxContainer">
         <input is="emby-checkbox" type="checkbox" id="EnableYouTubeFallback" />
         <span>Use YouTube as a backup (ThemerrDB)</span>
@@ -48,6 +67,7 @@
         <ol class="fieldDescription">
           <li>Skip if a <code>theme.mp3</code> is already there.</li>
           <li>Look up its TVDB ID &mdash; no ID, no lookup.</li>
+          <li>With your Plex server set: copy the theme it already has, matched by TVDB or TMDB ID.</li>
           <li>With the YouTube backup on: if Plex has nothing, try ThemerrDB by TMDB ID. Videos over 10 minutes are skipped.</li>
           <li>Skip if it failed recently (see the retry interval).</li>
           <li>Download, throttled to about one request per second.</li>
@@ -68,7 +88,7 @@
     </div>
   </div></div>
   <p class="fieldDescription" style="margin-top:2em">
-    Theme sources: tvthemes.plexapp.com (Plex) and, optionally,
+    Theme sources: your own Plex server (optional), tvthemes.plexapp.com (Plex) and, optionally,
     <a is="emby-linkbutton" class="button-link" href="https://github.com/LizardByte/ThemerrDB" target="_blank">ThemerrDB</a>
     by LizardByte with
     <a is="emby-linkbutton" class="button-link" href="https://github.com/yt-dlp/yt-dlp" target="_blank">yt-dlp</a>.
@@ -84,6 +104,8 @@
         document.querySelector('#EnableItemAddedHook').checked = config.EnableItemAddedHook;
         document.querySelector('#EnableYouTubeFallback').checked = config.EnableYouTubeFallback;
         document.querySelector('#YtDlpPath').value = config.YtDlpPath || '';
+        document.querySelector('#PlexServerUrl').value = config.PlexServerUrl || '';
+        document.querySelector('#PlexToken').value = config.PlexToken || '';
         Dashboard.hideLoadingMsg();
       }).catch(function (err) {
         Dashboard.hideLoadingMsg();
@@ -101,6 +123,8 @@
         config.EnableItemAddedHook = document.querySelector('#EnableItemAddedHook').checked;
         config.EnableYouTubeFallback = document.querySelector('#EnableYouTubeFallback').checked;
         config.YtDlpPath = document.querySelector('#YtDlpPath').value.trim();
+        config.PlexServerUrl = document.querySelector('#PlexServerUrl').value.trim();
+        config.PlexToken = document.querySelector('#PlexToken').value.trim();
         return ApiClient.updatePluginConfiguration(ThemeSongsPluginId, config);
       }).then(Dashboard.processPluginConfigurationUpdateResult).catch(function (err) {
         Dashboard.hideLoadingMsg();

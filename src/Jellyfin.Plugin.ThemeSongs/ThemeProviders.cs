@@ -43,7 +43,7 @@ public static class ThemeProviders
         if (PlexServerThemeProvider.IsUsableUrl(config.PlexServerUrl) && !string.IsNullOrWhiteSpace(config.PlexToken))
         {
             var own = new PlexServerThemeProvider(
-                themeClient, config.PlexServerUrl, config.PlexToken.Trim(), loggerFactory.CreateLogger<PlexServerThemeProvider>());
+                PlexServerThemeProvider.SharedClient, config.PlexServerUrl, config.PlexToken.Trim(), loggerFactory.CreateLogger<PlexServerThemeProvider>());
             chain = new FallbackThemeProvider(own, chain, "your Plex server", chainName);
         }
 

@@ -16,11 +16,19 @@ public class PlexServerThemeProviderTests
         public List<HttpRequestMessage> Requests { get; } = [];
         public HttpStatusCode SectionsStatus { get; set; } = HttpStatusCode.OK;
         public HttpStatusCode ThemeStatus { get; set; } = HttpStatusCode.OK;
+        public HttpStatusCode? Everything { get; set; }
         public List<string> Shows { get; } = [];
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             Requests.Add(request);
+            if (Everything is { } forced)
+            {
+                var r = new HttpResponseMessage(forced);
+                r.Headers.Location = new Uri("http://evil.example/steal");
+                return Task.FromResult(r);
+            }
+
             var path = request.RequestUri!.AbsolutePath;
             var query = request.RequestUri.Query;
             if (path == "/library/sections")
@@ -154,4 +162,24 @@ public class PlexServerThemeProviderTests
     [InlineData("", false)]
     [InlineData(null, false)]
     public void OnlyHttpUrlsAreUsable(string? url, bool ok) => Assert.Equal(ok, PlexServerThemeProvider.IsUsableUrl(url));
+
+    /// <summary>Security review: .NET keeps custom headers across redirects, so following one
+    /// would send the token to another host. The production client must not follow them.</summary>
+    [Fact]
+    public void TheProductionClientDoesNotFollowRedirects()
+    {
+        using var handler = PlexServerThemeProvider.CreateHandler();
+        Assert.False(handler.AllowAutoRedirect);
+    }
+
+    [Fact]
+    public async Task ARedirectIsReportedNotFollowed()
+    {
+        var (p, plex, _) = Make();
+        plex.Everything = HttpStatusCode.Found;
+        var r = await p.FetchAsync(new ThemeIds("1", null), default);
+        Assert.Equal(ThemeFetchStatus.Transient, r.Status);
+        Assert.Contains("redirects are not followed", r.Reason, StringComparison.Ordinal);
+        Assert.Single(plex.Requests);
+    }
 }

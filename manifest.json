@@ -9,6 +9,14 @@
     "imageUrl": "https://raw.githubusercontent.com/bitstorm-labs/jellyfin-theme-songs/main/logo.png",
     "versions": [
       {
+        "version": "1.2.1.0",
+        "changelog": "Release 1.2.1. See https://github.com/bitstorm-labs/jellyfin-theme-songs/releases/tag/v1.2.1 for details.",
+        "targetAbi": "10.11.0.0",
+        "sourceUrl": "https://github.com/bitstorm-labs/jellyfin-theme-songs/releases/download/v1.2.1/theme-songs_1.2.1.zip",
+        "checksum": "b9b836eb11aafa2a819e9083e8e4f0e1",
+        "timestamp": "2026-12-13T17:37:54Z"
+      },
+      {
         "version": "1.2.0.0",
         "changelog": "Release 1.2.0. See https://github.com/bitstorm-labs/jellyfin-theme-songs/releases/tag/v1.2.0 for details.",
         "targetAbi": "10.11.0.0",

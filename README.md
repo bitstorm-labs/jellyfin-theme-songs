@@ -28,10 +28,10 @@ Without themes on disk, series pages are silent.
   without a `theme.mp3` and attempts to download one.
 - Optionally fetches a theme **as soon as a new series is added** to the
   library (see settings below).
-- Downloads themes from [tvthemes.plexapp.com](https://tvthemes.plexapp.com),
-  a free third-party service. **It has no SLA, only covers TV series (not
-  movies or music), and has coverage gaps for very recent shows** that
-  haven't been added to its catalog yet.
+- Gets TV themes from up to three sources, in order: **your own Plex server**
+  (optional), **tvthemes.plexapp.com** (free, no SLA, and refusing other apps
+  since December 2026), and an optional **YouTube backup** via ThemerrDB. TV
+  series only, not movies.
 - **Never overwrites** an existing `theme.mp3` — if one is already there
   (however it got there), the plugin leaves it alone.
 - Validates every download before writing it (checks it's actually a
@@ -151,6 +151,19 @@ a 403, so it picks up where it left off once the source answers again. Themes
 you already have stay put. To keep getting themes meanwhile, turn on the
 YouTube backup (below).
 
+## Your own Plex server
+
+If you also run Plex, give the plugin your Plex server's address and
+[token](https://support.plex.tv/articles/204059436-finding-an-authentication-token-x-plex-token/)
+in the settings. It reads your Plex TV libraries once per run and copies the
+theme Plex already has for each show (matched by TVDB, then TMDB id) before
+asking any other source. Plex servers still receive themes from Plex even while
+tvthemes.plexapp.com refuses other apps, so this is the most complete source
+for anyone running both.
+
+The token is kept in Jellyfin's plugin settings, sent only to the address you
+enter, and only in a request header, so it never appears in URLs or logs.
+
 ## YouTube backup (ThemerrDB)
 
 Off by default. Turn on **Use YouTube as a backup** in the plugin settings and,
@@ -206,8 +219,8 @@ Theme Songs stands on other people's work. Full details and licenses are in
 
 - [Jellyfin](https://jellyfin.org/) (GPL-2.0): the server this runs in, and its
   `Jellyfin.Controller` plugin API.
-- [tvthemes.plexapp.com](https://tvthemes.plexapp.com), run by Plex, Inc.: the
-  primary theme source.
+- [Plex](https://www.plex.tv/): themes come from your own Plex Media Server (if
+  you connect one) and from tvthemes.plexapp.com, run by Plex, Inc.
 - [ThemerrDB](https://github.com/LizardByte/ThemerrDB) by
   [LizardByte](https://github.com/LizardByte) (BSD-3-Clause): the community list
   of theme videos behind the YouTube backup. Thanks to everyone who submits themes

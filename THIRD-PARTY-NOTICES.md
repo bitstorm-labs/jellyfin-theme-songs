@@ -22,7 +22,8 @@ Used only to build and test (not shipped): [xUnit.net](https://github.com/xunit/
 
 | Source | How Theme Songs uses it | Terms |
 |---|---|---|
-| [tvthemes.plexapp.com](https://tvthemes.plexapp.com) (Plex, Inc.) | Primary source: requests `<tvdb id>.mp3` | Plex's terms |
+| Your own [Plex Media Server](https://www.plex.tv/) | Optional first source: reads your TV libraries and copies the themes your server already has, using your token | [Plex's terms](https://www.plex.tv/about/privacy-legal/plex-terms-of-service/) |
+| [tvthemes.plexapp.com](https://tvthemes.plexapp.com) (Plex, Inc.) | Requests `<tvdb id>.mp3` | Plex's terms |
 | [ThemerrDB](https://github.com/LizardByte/ThemerrDB) by [LizardByte](https://github.com/LizardByte) | YouTube backup: reads one show's JSON file (by TMDB id) at runtime to find its theme video | [BSD-3-Clause](https://github.com/LizardByte/ThemerrDB/blob/master/LICENSE) |
 | [YouTube](https://www.youtube.com/) | YouTube backup: the theme video's audio is downloaded by yt-dlp | [YouTube Terms of Service](https://www.youtube.com/t/terms); downloading may not be permitted, which is why the backup is off by default |
 | [TheTVDB](https://thetvdb.com/) and [TMDB](https://www.themoviedb.org/) | Series ids, as already stored by Jellyfin's metadata providers, are used to look themes up | This product uses TMDB and TheTVDB ids but is not endorsed or certified by TMDB or TheTVDB |

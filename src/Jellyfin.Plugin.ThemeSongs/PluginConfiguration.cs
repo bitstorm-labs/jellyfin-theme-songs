@@ -31,4 +31,11 @@ public class PluginConfiguration : BasePluginConfiguration
     /// <summary>Path to a yt-dlp the user maintains. Empty: the plugin downloads the official
     /// standalone build into its data folder and refreshes it weekly.</summary>
     public string YtDlpPath { get; set; } = string.Empty;
+
+    /// <summary>Address of the user's own Plex Media Server, e.g. http://192.168.1.10:32400.
+    /// With a token, themes are copied from it before any other source is asked.</summary>
+    public string PlexServerUrl { get; set; } = string.Empty;
+
+    /// <summary>X-Plex-Token for <see cref="PlexServerUrl"/>.</summary>
+    public string PlexToken { get; set; } = string.Empty;
 }

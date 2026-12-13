@@ -73,4 +73,30 @@ public class FallbackThemeProviderTests
         for (var i = 0; i < 30; i++) await chain.FetchAsync(Ids, default);
         Assert.Equal(30, plex.Requested.Count);
     }
+
+    /// <summary>Review finding: a tarpitted or reset connection throws instead of returning
+    /// 403. That must still reach ThemerrDB and count toward giving up on Plex.</summary>
+    [Fact]
+    public async Task APlexThatThrowsStillFallsBackAndCountsTowardGivingUp()
+    {
+        var calls = 0;
+        var plex = new FakeThemeProvider(_ => ++calls % 2 == 0
+            ? throw new HttpRequestException("connection reset")
+            : throw new TaskCanceledException("timeout"));
+        var themerr = new FakeThemeProvider(_ => ThemeFetchResult.Found(Mp3()));
+        var chain = new FallbackThemeProvider(plex, themerr);
+        for (var i = 0; i < FallbackThemeProvider.PrimaryGiveUpAfter + 3; i++)
+            Assert.Equal(ThemeFetchStatus.Found, (await chain.FetchAsync(Ids, default)).Status);
+        Assert.Equal(FallbackThemeProvider.PrimaryGiveUpAfter, plex.Requested.Count);
+    }
+
+    [Fact]
+    public async Task RealCancellationStillPropagates()
+    {
+        using var cts = new CancellationTokenSource();
+        await cts.CancelAsync();
+        var plex = new FakeThemeProvider(_ => throw new OperationCanceledException(cts.Token));
+        var chain = new FallbackThemeProvider(plex, new FakeThemeProvider(_ => ThemeFetchResult.Found(Mp3())));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => chain.FetchAsync(Ids, cts.Token));
+    }
 }

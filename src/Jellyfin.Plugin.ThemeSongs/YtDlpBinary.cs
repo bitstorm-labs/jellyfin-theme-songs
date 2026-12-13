@@ -90,7 +90,10 @@ public sealed class YtDlpBinary(HttpClient client, string directory, ILogger log
                 if (!File.Exists(path))
                     throw new InvalidOperationException($"Could not download yt-dlp: {ex.Message}", ex);
                 logger.LogWarning(ex, "Could not refresh yt-dlp; using the existing copy at {Path}.", path);
-                File.SetLastWriteTimeUtc(path, DateTime.UtcNow - RefreshAfter + TimeSpan.FromDays(1));
+                // Try again in a day rather than on every fetch. Best effort: a file we cannot
+                // touch (owned by another user) is still runnable.
+                try { File.SetLastWriteTimeUtc(path, DateTime.UtcNow - RefreshAfter + TimeSpan.FromDays(1)); }
+                catch (Exception touchEx) when (touchEx is IOException or UnauthorizedAccessException) { }
             }
 
             return path;

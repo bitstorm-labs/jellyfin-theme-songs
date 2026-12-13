@@ -148,6 +148,8 @@ public class YtDlpTests
     [InlineData("ERROR: [youtube] abc: Private video. Sign in if you've been granted access", ThemeFetchStatus.NotFound)]
     [InlineData("ERROR: unable to download video data: HTTP Error 403: Forbidden", ThemeFetchStatus.Transient)]
     [InlineData("ERROR: [youtube] abc: Sign in to confirm you're not a bot", ThemeFetchStatus.Transient)]
+    [InlineData("ERROR: [youtube] abc: Video unavailable. This content isn't available, try again later.", ThemeFetchStatus.Transient)]
+    [InlineData("ERROR: [youtube] abc: HTTP Error 429: Too Many Requests", ThemeFetchStatus.Transient)]
     public void FailedRunsAreClassifiedByMessage(string stderr, ThemeFetchStatus expected)
         => Assert.Equal(expected, YtDlpDownloader.Classify(1, stderr, "/nonexistent/theme.mp3").Status);
 

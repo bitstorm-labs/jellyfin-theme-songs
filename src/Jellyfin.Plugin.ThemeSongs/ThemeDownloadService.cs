@@ -165,6 +165,14 @@ public class ThemeDownloadService(
             _lastUnavailableReason = ex.Message;
             return Outcome.Unavailable;
         }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            // An HttpClient timeout, not this run being cancelled. Same as any other failure to
+            // answer: not recorded, and it counts toward the stop-after-a-streak rule.
+            logger.LogWarning(ex, "Theme lookup for {Series} timed out; will retry on the next run.", series.Name);
+            _lastUnavailableReason = "request timed out";
+            return Outcome.Unavailable;
+        }
 
         if (fetch.Status == ThemeFetchStatus.NotFound)
         {

@@ -21,12 +21,12 @@ public sealed class FallbackThemeProvider(IThemeProvider primary, IThemeProvider
         ThemeFetchResult? first = null;
         if (!PrimaryGivenUp)
         {
-            first = await primary.FetchAsync(ids, ct).ConfigureAwait(false);
+            first = await Guarded(primary, ids, ct).ConfigureAwait(false);
             if (first.Status == ThemeFetchStatus.Found) return first;
             _primaryStreak = first.Status == ThemeFetchStatus.Transient ? _primaryStreak + 1 : 0;
         }
 
-        var second = await fallback.FetchAsync(ids, ct).ConfigureAwait(false);
+        var second = await Guarded(fallback, ids, ct).ConfigureAwait(false);
         if (second.Status == ThemeFetchStatus.Found) return second;
 
         var reason = first is null
@@ -35,5 +35,24 @@ public sealed class FallbackThemeProvider(IThemeProvider primary, IThemeProvider
         return second.Status == ThemeFetchStatus.NotFound
             ? ThemeFetchResult.NotFound(reason)
             : ThemeFetchResult.Transient(reason);
+    }
+
+    /// <summary>A source that times out or drops the connection throws rather than returning a
+    /// status. That is the same "could not answer" as a 403, and must not stop the other source
+    /// from being asked or keep the give-up count from moving.</summary>
+    private static async Task<ThemeFetchResult> Guarded(IThemeProvider source, ThemeIds ids, CancellationToken ct)
+    {
+        try
+        {
+            return await source.FetchAsync(ids, ct).ConfigureAwait(false);
+        }
+        catch (HttpRequestException ex)
+        {
+            return ThemeFetchResult.Transient(ex.Message);
+        }
+        catch (OperationCanceledException) when (!ct.IsCancellationRequested)
+        {
+            return ThemeFetchResult.Transient("request timed out");
+        }
     }
 }

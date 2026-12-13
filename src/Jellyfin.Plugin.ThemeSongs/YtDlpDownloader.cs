@@ -22,6 +22,14 @@ public sealed class YtDlpDownloader(Func<CancellationToken, Task<string>> resolv
         "Sign in to confirm your age"
     ];
 
+    /// <summary>Phrases YouTube uses when it is throttling or challenging this server. Checked
+    /// before <see cref="PermanentErrors"/>: the throttle message also starts "Video unavailable",
+    /// and recording it as permanent would back off every show for days after one bad night.</summary>
+    private static readonly string[] TransientErrors =
+    [
+        "try again later", "rate-limit", "rate limit", "HTTP Error 429", "not a bot", "Too Many Requests"
+    ];
+
     private Task<string>? _ytDlp;
 
     public async Task<ThemeFetchResult> DownloadAsync(string videoId, CancellationToken ct)
@@ -31,10 +39,11 @@ public sealed class YtDlpDownloader(Func<CancellationToken, Task<string>> resolv
         {
             ytDlp = await (_ytDlp ??= resolveYtDlp(ct)).ConfigureAwait(false);
         }
-        catch (InvalidOperationException ex)
+        catch (Exception ex) when (ex is not OperationCanceledException || !ct.IsCancellationRequested)
         {
+            // Reset so the next series tries again instead of rethrowing this cached failure.
             _ytDlp = null;
-            return ThemeFetchResult.Transient(ex.Message);
+            return ThemeFetchResult.Transient("yt-dlp unavailable: " + ex.Message);
         }
 
         var dir = Directory.CreateTempSubdirectory("themesongs-yt-").FullName;
@@ -47,6 +56,12 @@ public sealed class YtDlpDownloader(Func<CancellationToken, Task<string>> resolv
                 UseShellExecute = false,
                 WorkingDirectory = dir
             };
+            // The standalone build unpacks itself under TMPDIR; keep that inside the folder we
+            // delete, so a killed run leaves nothing behind and a noexec /tmp does not matter
+            // as long as the plugin's temp folder is executable.
+            psi.Environment["TMPDIR"] = dir;
+            psi.Environment["TMP"] = dir;
+            psi.Environment["TEMP"] = dir;
             foreach (var a in Arguments(videoId, dir, ffmpegPath)) psi.ArgumentList.Add(a);
 
             using var process = new Process { StartInfo = psi };
@@ -75,6 +90,13 @@ public sealed class YtDlpDownloader(Func<CancellationToken, Task<string>> resolv
             catch (OperationCanceledException)
             {
                 try { process.Kill(entireProcessTree: true); } catch (InvalidOperationException) { }
+                // Let it actually exit before the finally deletes the folder it is writing to.
+                using (var grace = new CancellationTokenSource(TimeSpan.FromSeconds(5)))
+                {
+                    try { await process.WaitForExitAsync(grace.Token).ConfigureAwait(false); }
+                    catch (OperationCanceledException) { }
+                }
+
                 ct.ThrowIfCancellationRequested();
                 return ThemeFetchResult.Transient("yt-dlp took longer than 3 minutes");
             }
@@ -117,6 +139,8 @@ public sealed class YtDlpDownloader(Func<CancellationToken, Task<string>> resolv
             var last = stderr.Split('\n', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
                 .LastOrDefault() ?? $"exit code {exitCode}";
             if (last.Length > 300) last = last[..300];
+            if (TransientErrors.Any(p => stderr.Contains(p, StringComparison.OrdinalIgnoreCase)))
+                return ThemeFetchResult.Transient("yt-dlp: " + last);
             return PermanentErrors.Any(p => stderr.Contains(p, StringComparison.OrdinalIgnoreCase))
                 ? ThemeFetchResult.NotFound("YouTube: " + last)
                 : ThemeFetchResult.Transient("yt-dlp: " + last);

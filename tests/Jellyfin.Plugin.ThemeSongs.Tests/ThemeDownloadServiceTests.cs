@@ -371,6 +371,21 @@ public sealed class ThemeDownloadServiceTests : IDisposable
         Assert.All(series, s => Assert.True(reloaded.ShouldTry(s.GetProviderId(MetadataProvider.Tvdb)!, 7, DateTimeOffset.UtcNow)));
     }
 
+    /// <summary>Review finding: an HttpClient timeout surfaces as TaskCanceledException, not a
+    /// status. It must count toward the streak, or a tarpitting source stalls every series.</summary>
+    [Fact]
+    public async Task TimeoutsCountTowardTheStreak()
+    {
+        var series = Enumerable.Range(0, 20)
+            .Select(i => SeriesWithFolder($"T{i}", (500 + i).ToString(System.Globalization.CultureInfo.InvariantCulture)))
+            .ToList();
+        var h = Build(series, _ => throw new TaskCanceledException("timeout"));
+
+        await h.Service.RunAsync(null, CancellationToken.None);
+
+        Assert.Equal(ThemeDownloadService.ConsecutiveUnavailableLimit, h.Provider.Requested.Count);
+    }
+
     /// <summary>Scattered failures are a flaky hour, not a dead source: any answer the upstream
     /// actually gave (a theme, or a definite 404) resets the streak.</summary>
     [Fact]

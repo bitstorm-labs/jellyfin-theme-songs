@@ -81,7 +81,8 @@ public class ItemAddedListener(
 
                 var store = new AttemptStore(
                     Path.Combine(appPaths.PluginConfigurationsPath, "ThemeSongs.attempts.json"),
-                    loggerFactory.CreateLogger<AttemptStore>());
+                    loggerFactory.CreateLogger<AttemptStore>(),
+                    ThemeProviders.Signature());
                 await store.LoadAsync(ct).ConfigureAwait(false);
 
                 var service = new ThemeDownloadService(

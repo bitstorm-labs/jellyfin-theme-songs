@@ -31,6 +31,15 @@ public class ThemeDownloadService(
     /// the two trigger paths having to agree on it separately.</summary>
     private bool _writeFailureLogged;
 
+    /// <summary>How many lookups in a row may fail without an answer before the sweep gives up
+    /// for the night. A source that refuses everyone (issue #22: a Cloudflare 403 on every
+    /// request) would otherwise be asked once per series, each paying the throttle and logging a
+    /// warning, to learn nothing the first few did not already say.</summary>
+    public const int ConsecutiveUnavailableLimit = 5;
+
+    /// <summary>Reason from the most recent unavailable lookup, for the stop message.</summary>
+    private string? _lastUnavailableReason;
+
     public async Task<int> RunAsync(IProgress<double>? progress, CancellationToken ct)
     {
         await attempts.LoadAsync(ct).ConfigureAwait(false);
@@ -42,6 +51,7 @@ public class ThemeDownloadService(
         }).OfType<Series>().ToList();
 
         var written = 0;
+        var unavailableStreak = 0;
 
         try
         {
@@ -72,6 +82,21 @@ public class ThemeDownloadService(
                 }
 
                 if (result == Outcome.Written) written++;
+                if (result == Outcome.Unavailable)
+                {
+                    if (++unavailableStreak >= ConsecutiveUnavailableLimit)
+                    {
+                        logger.LogWarning(
+                            "The theme source failed {Count} lookups in a row (last: {Reason}). Stopping this run; the remaining series will be tried on the next run.",
+                            unavailableStreak, _lastUnavailableReason);
+                        break;
+                    }
+                }
+                else if (result != Outcome.Skipped)
+                {
+                    unavailableStreak = 0;
+                }
+
                 if (i < series.Count - 1 && result != Outcome.Skipped) await DelayAsync(Throttle, ct).ConfigureAwait(false);
             }
         }
@@ -106,7 +131,9 @@ public class ThemeDownloadService(
     public async Task<Outcome> RunForSeriesAsync(Series series, CancellationToken ct)
         => await TryOneAsync(series, ct).ConfigureAwait(false);
 
-    public enum Outcome { Skipped, Written, Fetched, Unwritable }
+    /// <summary><see cref="Fetched"/>: the upstream answered (no theme). <see cref="Unavailable"/>:
+    /// a request was made but the upstream could not answer; nothing is recorded.</summary>
+    public enum Outcome { Skipped, Written, Fetched, Unwritable, Unavailable }
 
     private async Task<Outcome> TryOneAsync(Series series, CancellationToken ct)
     {
@@ -131,7 +158,8 @@ public class ThemeDownloadService(
         {
             // Transient: do NOT record a failure, so it retries on the next run.
             logger.LogWarning(ex, "Theme fetch failed for {Series}", series.Name);
-            return Outcome.Fetched;
+            _lastUnavailableReason = ex.Message;
+            return Outcome.Unavailable;
         }
 
         if (fetch.Status == ThemeFetchStatus.NotFound)
@@ -153,7 +181,8 @@ public class ThemeDownloadService(
             logger.LogWarning(
                 "Theme lookup for {Series} (tvdb {Tvdb}) did not succeed: {Reason}. Not recording a failure; will retry on the next run.",
                 series.Name, tvdbId, fetch.Reason);
-            return Outcome.Fetched;
+            _lastUnavailableReason = fetch.Reason;
+            return Outcome.Unavailable;
         }
 
         var body = fetch.Body!;

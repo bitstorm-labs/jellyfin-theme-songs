@@ -315,7 +315,7 @@ public sealed class ThemeDownloadServiceTests : IDisposable
     [Theory]
     [InlineData(ThemeFetchStatus.NotFound)]
     [InlineData(ThemeFetchStatus.Transient)]
-    public async Task AFailedLookupIsReportedAsFetchedNotSkipped(ThemeFetchStatus status)
+    public async Task AFailedLookupIsReportedAsAskedNotSkipped(ThemeFetchStatus status)
     {
         var series = SeriesWithFolder("Asked", "444904");
         var result = status == ThemeFetchStatus.NotFound
@@ -324,8 +324,60 @@ public sealed class ThemeDownloadServiceTests : IDisposable
         var h = Build([series], _ => result);
 
         Assert.Equal(
-            ThemeDownloadService.Outcome.Fetched,
+            status == ThemeFetchStatus.NotFound
+                ? ThemeDownloadService.Outcome.Fetched
+                : ThemeDownloadService.Outcome.Unavailable,
             await h.Service.RunForSeriesAsync(series, CancellationToken.None));
+    }
+
+    // ---- upstream refusing everything ----------------------------------------------------
+
+    /// <summary>Issue #22: tvthemes.plexapp.com began answering every request with a Cloudflare
+    /// 403. Each series is still transient (no backoff recorded), but asking a few hundred more
+    /// times only fills the log and holds the sweep for the throttle on every one. After a run of
+    /// consecutive failures the sweep stops with a single clear message and tries again tomorrow.</summary>
+    [Fact]
+    public async Task SweepStopsAfterAStreakOfUpstreamFailures()
+    {
+        var series = Enumerable.Range(0, 40)
+            .Select(i => SeriesWithFolder($"Show{i}", (1000 + i).ToString(System.Globalization.CultureInfo.InvariantCulture)))
+            .ToList();
+        var h = Build(series, _ => ThemeFetchResult.Transient("upstream returned HTTP 403"));
+
+        await h.Service.RunAsync(null, CancellationToken.None);
+
+        Assert.Equal(ThemeDownloadService.ConsecutiveUnavailableLimit, h.Provider.Requested.Count);
+        var stop = Assert.Single(h.Log.Entries, e => e.Message.Contains("Stopping this run", StringComparison.Ordinal));
+        Assert.Equal(LogLevel.Warning, stop.Level);
+        Assert.Contains("HTTP 403", stop.Message, StringComparison.Ordinal);
+
+        // Still transient: nothing recorded, every series is retried on the next run.
+        var reloaded = new AttemptStore(h.AttemptsPath);
+        await reloaded.LoadAsync(CancellationToken.None);
+        Assert.All(series, s => Assert.True(reloaded.ShouldTry(s.GetProviderId(MetadataProvider.Tvdb)!, 7, DateTimeOffset.UtcNow)));
+    }
+
+    /// <summary>Scattered failures are a flaky hour, not a dead source: any answer the upstream
+    /// actually gave (a theme, or a definite 404) resets the streak.</summary>
+    [Fact]
+    public async Task ScatteredFailuresDoNotStopTheSweep()
+    {
+        var limit = ThemeDownloadService.ConsecutiveUnavailableLimit;
+        var series = Enumerable.Range(0, limit * 4)
+            .Select(i => SeriesWithFolder($"Show{i}", i.ToString(System.Globalization.CultureInfo.InvariantCulture)))
+            .ToList();
+        // Every limit-th series answers (alternating found / not found); the rest fail.
+        var h = Build(series, id => (int.Parse(id, System.Globalization.CultureInfo.InvariantCulture) % limit) switch
+        {
+            0 when int.Parse(id, System.Globalization.CultureInfo.InvariantCulture) % (2 * limit) == 0 => ThemeFetchResult.Found(Mp3()),
+            0 => ThemeFetchResult.NotFound("404"),
+            _ => ThemeFetchResult.Transient("503")
+        });
+
+        await h.Service.RunAsync(null, CancellationToken.None);
+
+        Assert.Equal(series.Count, h.Provider.Requested.Count);
+        Assert.DoesNotContain(h.Log.Entries, e => e.Message.Contains("Stopping this run", StringComparison.Ordinal));
     }
 
     // ---- I6: backoff is honoured --------------------------------------------------------

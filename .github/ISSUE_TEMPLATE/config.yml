@@ -1,0 +1,8 @@
+blank_issues_enabled: true
+contact_links:
+  - name: A show is missing its theme
+    url: https://github.com/LizardByte/ThemerrDB#contributing
+    about: Add or fix it in ThemerrDB, the community list the YouTube backup uses. Everyone benefits.
+  - name: Security vulnerability
+    url: https://github.com/bitstorm-labs/jellyfin-theme-songs/security/advisories/new
+    about: Please report privately, not in a public issue.

@@ -6,6 +6,19 @@ namespace Jellyfin.Plugin.ThemeSongs;
 /// sweep and the item-added hook cannot disagree about where themes come from.</summary>
 public static class ThemeProviders
 {
+    /// <summary>A short description of which sources are switched on, stored with the attempt
+    /// history so turning a source on (or off) makes every show eligible again.</summary>
+    public static string Signature()
+    {
+        var config = ThemeSongsPlugin.Instance?.Configuration ?? new PluginConfiguration();
+        var parts = new List<string>();
+        if (PlexServerThemeProvider.IsUsableUrl(config.PlexServerUrl) && !string.IsNullOrWhiteSpace(config.PlexToken))
+            parts.Add("plex-server:" + config.PlexServerUrl.Trim().TrimEnd('/').ToLowerInvariant());
+        parts.Add("tvthemes");
+        if (config.EnableYouTubeFallback) parts.Add("themerrdb");
+        return string.Join('+', parts);
+    }
+
     /// <param name="themeClient">The capped, short-timeout client for theme and ThemerrDB lookups.</param>
     /// <param name="binaryClient">The client for fetching yt-dlp itself (see <see cref="YtDlpBinary.CreateClient"/>).</param>
     /// <param name="ffmpegPath">Jellyfin's own ffmpeg, which yt-dlp needs to make the MP3.</param>

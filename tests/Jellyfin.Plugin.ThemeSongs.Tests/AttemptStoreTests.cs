@@ -186,4 +186,54 @@ public class AttemptStoreTests
         Assert.True(c.ShouldTry("first-id", 7, Now));
         Assert.False(c.ShouldTry("second-id", 7, Now));
     }
+
+    // ---- a change of sources makes every series eligible again ------------------------
+
+    private static async Task<AttemptStore> SavedWith(string path, string? sources)
+    {
+        var a = new AttemptStore(path, sources: sources);
+        a.RecordFailure("444904", Now);
+        await a.SaveAsync(CancellationToken.None);
+        return a;
+    }
+
+    /// <summary>Turning on a new source (your Plex server, the YouTube backup) must not leave
+    /// shows the old sources lacked waiting out the retry window before the new one is asked.</summary>
+    [Fact]
+    public async Task ChangedSourcesClearTheHistory()
+    {
+        var path = TempPath();
+        await SavedWith(path, "tvthemes");
+        var b = new AttemptStore(path, sources: "plex-server:http://x+tvthemes");
+        await b.LoadAsync(CancellationToken.None);
+        Assert.True(b.ShouldTry("444904", 7, Now));
+    }
+
+    [Fact]
+    public async Task SameSourcesKeepTheHistory()
+    {
+        var path = TempPath();
+        await SavedWith(path, "tvthemes+themerrdb");
+        var b = new AttemptStore(path, sources: "tvthemes+themerrdb");
+        await b.LoadAsync(CancellationToken.None);
+        Assert.False(b.ShouldTry("444904", 7, Now));
+    }
+
+    /// <summary>History from a version that did not record its sources: they are unknown, so
+    /// treat them as changed once.</summary>
+    [Fact]
+    public async Task HistoryWithoutRecordedSourcesIsClearedOnce()
+    {
+        var path = TempPath();
+        await SavedWith(path, null);
+        var b = new AttemptStore(path, sources: "tvthemes");
+        await b.LoadAsync(CancellationToken.None);
+        Assert.True(b.ShouldTry("444904", 7, Now));
+        b.RecordFailure("444904", Now);
+        await b.SaveAsync(CancellationToken.None);
+
+        var c = new AttemptStore(path, sources: "tvthemes");
+        await c.LoadAsync(CancellationToken.None);
+        Assert.False(c.ShouldTry("444904", 7, Now));
+    }
 }

@@ -6,8 +6,14 @@ namespace Jellyfin.Plugin.ThemeSongs;
 /// <summary>Remembers which TVDB ids were tried and failed, so a nightly sweep
 /// does not re-request a theme that does not exist. Only failures are stored —
 /// a success leaves theme.mp3 on disk, which is its own record.</summary>
-public class AttemptStore(string path, ILogger? logger = null)
+/// <param name="sources">Which theme sources this run uses (see
+/// <see cref="ThemeProviders.Signature"/>). A "no theme" recorded under a different set of
+/// sources says nothing about the new one, so when it changes the history is cleared and every
+/// series is asked again. Null keeps the history regardless.</param>
+public class AttemptStore(string path, ILogger? logger = null, string? sources = null)
 {
+    private string SourcesPath => path + ".sources";
+
     private Dictionary<string, DateTimeOffset> _failures = new();
 
     /// <summary>Set when <see cref="LoadAsync"/> could not read an existing file. While set,
@@ -23,6 +29,28 @@ public class AttemptStore(string path, ILogger? logger = null)
     public void RecordFailure(string tvdbId, DateTimeOffset now) => _failures[tvdbId] = now;
 
     public async Task LoadAsync(CancellationToken ct)
+    {
+        await LoadHistoryAsync(ct).ConfigureAwait(false);
+        if (sources is null || _failures.Count == 0 || _loadFailed) return;
+
+        string? recorded = null;
+        try
+        {
+            if (File.Exists(SourcesPath)) recorded = (await File.ReadAllTextAsync(SourcesPath, ct).ConfigureAwait(false)).Trim();
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return; // Unknown is not "changed"; keep the history.
+        }
+
+        if (recorded == sources) return;
+        logger?.LogInformation(
+            "Theme sources changed ({Old} -> {New}); asking again for the {Count} series previously recorded as having no theme.",
+            recorded ?? "unknown", sources, _failures.Count);
+        _failures = new();
+    }
+
+    private async Task LoadHistoryAsync(CancellationToken ct)
     {
         _failures = new();
         _loadFailed = false;
@@ -100,6 +128,7 @@ public class AttemptStore(string path, ILogger? logger = null)
             }
 
             File.Move(tmpPath, path, overwrite: true);
+            if (sources is not null) await File.WriteAllTextAsync(SourcesPath, sources, ct).ConfigureAwait(false);
         }
         finally
         {

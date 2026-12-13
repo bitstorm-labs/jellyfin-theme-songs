@@ -34,7 +34,8 @@ public class ThemeSongsScheduledTask(
 
             var store = new AttemptStore(
                 Path.Combine(appPaths.PluginConfigurationsPath, "ThemeSongs.attempts.json"),
-                loggerFactory.CreateLogger<AttemptStore>());
+                loggerFactory.CreateLogger<AttemptStore>(),
+                    ThemeProviders.Signature());
             var service = new ThemeDownloadService(
                 libraryManager, providerManager, ThemeProviders.Create(http, binaryHttp, mediaEncoder.EncoderPath, loggerFactory), store, fileSystem,
                 loggerFactory.CreateLogger<ThemeDownloadService>());

@@ -16,6 +16,24 @@ public sealed class PlexServerThemeProvider(HttpClient client, string serverUrl,
 {
     internal const int PageSize = 500;
 
+    /// <summary>Shared for the process: HttpClient is meant to be reused, and this one must not
+    /// follow redirects. .NET drops Authorization on a redirect but not custom headers, so a
+    /// followed redirect would hand the X-Plex-Token to whatever host the redirect names.</summary>
+    internal static readonly HttpClient SharedClient = CreateClient();
+
+    internal static HttpClientHandler CreateHandler() => new() { AllowAutoRedirect = false };
+
+    private static HttpClient CreateClient()
+    {
+        var http = new HttpClient(CreateHandler())
+        {
+            Timeout = TimeSpan.FromSeconds(30),
+            MaxResponseContentBufferSize = 16L * 1024 * 1024
+        };
+        http.DefaultRequestHeaders.UserAgent.ParseAdd(PlexThemeProvider.UserAgent);
+        return http;
+    }
+
     private readonly string _base = serverUrl.Trim().TrimEnd('/');
     private Task<ShowIndex>? _index;
 
@@ -42,7 +60,8 @@ public sealed class PlexServerThemeProvider(HttpClient client, string serverUrl,
             return ThemeFetchResult.NotFound("your Plex server no longer has this theme");
         if (!response.IsSuccessStatusCode)
             return ThemeFetchResult.Transient(string.Format(
-                CultureInfo.InvariantCulture, "your Plex server returned HTTP {0:D}", response.StatusCode));
+                CultureInfo.InvariantCulture, "your Plex server returned HTTP {0:D}{1}", response.StatusCode,
+                (int)response.StatusCode is >= 300 and < 400 ? " (redirects are not followed; check the server address)" : ""));
 
         var body = await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false);
         return ThemeFile.IsValidMp3(body, response.Content.Headers.ContentType?.MediaType)
@@ -119,7 +138,9 @@ public sealed class PlexServerThemeProvider(HttpClient client, string serverUrl,
         if (response.StatusCode is HttpStatusCode.Unauthorized or HttpStatusCode.Forbidden)
             return (default, "your Plex server rejected the token (check it in the plugin settings)");
         if (!response.IsSuccessStatusCode)
-            return (default, string.Format(CultureInfo.InvariantCulture, "your Plex server returned HTTP {0:D}", response.StatusCode));
+            return (default, string.Format(
+                CultureInfo.InvariantCulture, "your Plex server returned HTTP {0:D}{1}", response.StatusCode,
+                (int)response.StatusCode is >= 300 and < 400 ? " (redirects are not followed; check the server address)" : ""));
 
         using var doc = JsonDocument.Parse(await response.Content.ReadAsByteArrayAsync(ct).ConfigureAwait(false));
         var root = doc.RootElement.TryGetProperty("MediaContainer", out var mc) ? mc : doc.RootElement;

@@ -194,12 +194,26 @@ MIT — see [LICENSE](LICENSE).
 
 ## Credits
 
-- Built on [Jellyfin](https://jellyfin.org/) (the Jellyfin project, GPL-2.0) and its
+Theme Songs stands on other people's work. Full details and licenses are in
+[THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+- [Jellyfin](https://jellyfin.org/) (GPL-2.0): the server this runs in, and its
   `Jellyfin.Controller` plugin API.
-- Theme files come from [tvthemes.plexapp.com](https://tvthemes.plexapp.com), a
-  service run by Plex, Inc., and optionally from YouTube via
-  [ThemerrDB](https://github.com/LizardByte/ThemerrDB) (LizardByte) and
-  [yt-dlp](https://github.com/yt-dlp/yt-dlp). The themes themselves belong to their respective
-  rights holders. This plugin only fetches them for personal use on your own server.
-- These are separate projects under their own terms. Theme Songs is not
-  affiliated with or endorsed by Jellyfin or Plex.
+- [tvthemes.plexapp.com](https://tvthemes.plexapp.com), run by Plex, Inc.: the
+  primary theme source.
+- [ThemerrDB](https://github.com/LizardByte/ThemerrDB) by
+  [LizardByte](https://github.com/LizardByte) (BSD-3-Clause): the community list
+  of theme videos behind the YouTube backup. Thanks to everyone who submits themes
+  to it. Missing a show? You can
+  [add it there](https://github.com/LizardByte/ThemerrDB#contributing).
+- [yt-dlp](https://github.com/yt-dlp/yt-dlp) (Unlicense): downloads the backup
+  themes from [YouTube](https://www.youtube.com/), using Jellyfin's own
+  [FFmpeg](https://ffmpeg.org/).
+- Series are matched by [TheTVDB](https://thetvdb.com/) and
+  [TMDB](https://www.themoviedb.org/) ids already stored by Jellyfin. This product
+  uses TMDB and TheTVDB ids but is not endorsed or certified by them.
+- The themes themselves belong to their respective rights holders. This plugin
+  only fetches them for personal use on your own server.
+
+These are separate projects under their own terms. Theme Songs is not affiliated
+with or endorsed by Jellyfin, Plex, LizardByte, yt-dlp, YouTube, TMDB or TheTVDB.

@@ -15,8 +15,10 @@ public interface IAudioDownloader
 /// TMDB id) and downloads the linked YouTube audio.</summary>
 public sealed partial class ThemerrDbProvider(HttpClient client, IAudioDownloader downloader) : IThemeProvider
 {
+    /// <summary>The address ThemerrDB documents for third-party projects ("How to use the
+    /// database in your own project"), rather than raw GitHub file URLs.</summary>
     private const string UrlTemplate =
-        "https://raw.githubusercontent.com/LizardByte/ThemerrDB/gh-pages/tv_shows/themoviedb/{0}.json";
+        "https://themerr.lizardbyte.dev/ThemerrDB/tv_shows/themoviedb/{0}.json";
 
     public async Task<ThemeFetchResult> FetchAsync(ThemeIds ids, CancellationToken ct)
     {

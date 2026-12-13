@@ -1,0 +1,42 @@
+name: Bug report
+description: Something isn't working
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for reporting. If **every** lookup fails with HTTP 403, that's tvthemes.plexapp.com blocking requests (see #22); turn on the YouTube backup in the plugin settings.
+        A single show without a theme? See [CONTRIBUTING](https://github.com/bitstorm-labs/jellyfin-theme-songs/blob/main/CONTRIBUTING.md#a-show-is-missing-its-theme) first.
+  - type: input
+    id: plugin
+    attributes:
+      label: Theme Songs version
+      placeholder: e.g. 1.1.2.0 (Dashboard → Plugins)
+    validations:
+      required: true
+  - type: input
+    id: jellyfin
+    attributes:
+      label: Jellyfin version and install type
+      placeholder: e.g. 10.11.5, Docker on Unraid
+    validations:
+      required: true
+  - type: dropdown
+    id: backup
+    attributes:
+      label: YouTube backup
+      options: ["Off", "On (plugin-managed yt-dlp)", "On (my own yt-dlp path)"]
+    validations:
+      required: true
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: logs
+    attributes:
+      label: Log lines
+      description: Lines mentioning Jellyfin.Plugin.ThemeSongs from the Jellyfin log. Remove server addresses and API keys.
+      render: text

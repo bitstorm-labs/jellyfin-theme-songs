@@ -188,6 +188,13 @@ zip to [Releases](https://github.com/bitstorm-labs/jellyfin-theme-songs/releases
 and appends the version to `manifest.json` so the repository URL above always
 lists every release. Per-version changelogs are on the release pages.
 
+## Contributing
+
+Bug reports and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+A show missing its theme is best fixed upstream in
+[ThemerrDB](https://github.com/LizardByte/ThemerrDB#contributing), so every user
+benefits. Security issues: [SECURITY.md](SECURITY.md).
+
 ## License
 
 MIT — see [LICENSE](LICENSE).

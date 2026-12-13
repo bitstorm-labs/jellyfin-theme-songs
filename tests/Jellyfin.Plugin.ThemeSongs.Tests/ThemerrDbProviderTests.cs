@@ -43,7 +43,7 @@ public class ThemerrDbProviderTests
         var (p, h, d) = Make(HttpStatusCode.OK, """{"name":"Game of Thrones","youtube_theme_url":"https://www.youtube.com/watch?v=uXZd_W5B7N0"}""");
         var r = await p.FetchAsync(new ThemeIds("121361", "1399"), default);
         Assert.Equal(ThemeFetchStatus.Found, r.Status);
-        Assert.Equal("https://raw.githubusercontent.com/LizardByte/ThemerrDB/gh-pages/tv_shows/themoviedb/1399.json", Assert.Single(h.Requests).ToString());
+        Assert.Equal("https://themerr.lizardbyte.dev/ThemerrDB/tv_shows/themoviedb/1399.json", Assert.Single(h.Requests).ToString());
         Assert.Equal("uXZd_W5B7N0", Assert.Single(d.VideoIds));
     }
 

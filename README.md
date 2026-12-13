@@ -141,6 +141,15 @@ Build from source (see below), then place the DLL in
    Settings → Playback → "Play theme songs". Open a series page and it should
    play.
 
+**If every lookup fails with HTTP 403:** the theme source is refusing requests,
+not your server. Since December 2026 tvthemes.plexapp.com answers every request
+with a Cloudflare block page, from any network
+([#22](https://github.com/bitstorm-labs/jellyfin-theme-songs/issues/22)).
+The plugin stops a run after 5 failures in a row, so the log gets one warning
+instead of one per series. It never marks a show as having no theme because of
+a 403, so it picks up where it left off once the source answers again. Themes
+you already have stay put.
+
 ## Building from source
 
 ```bash

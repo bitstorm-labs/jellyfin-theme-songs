@@ -33,10 +33,14 @@ public sealed record ThemeFetchResult(ThemeFetchStatus Status, byte[]? Body, str
     public static ThemeFetchResult Transient(string reason) => new(ThemeFetchStatus.Transient, null, reason);
 }
 
+/// <summary>The ids a source may look a series up by. The TVDB id is always present (series
+/// without one are skipped before any lookup); the TMDB id is what ThemerrDB is keyed on.</summary>
+public sealed record ThemeIds(string Tvdb, string? Tmdb);
+
 public interface IThemeProvider
 {
     /// <summary>Looks up a theme. Implementations must not throw for an ordinary "not found",
     /// and must classify anything that is not a definitive "no such theme" as
     /// <see cref="ThemeFetchStatus.Transient"/>.</summary>
-    Task<ThemeFetchResult> FetchAsync(string tvdbId, CancellationToken ct);
+    Task<ThemeFetchResult> FetchAsync(ThemeIds ids, CancellationToken ct);
 }

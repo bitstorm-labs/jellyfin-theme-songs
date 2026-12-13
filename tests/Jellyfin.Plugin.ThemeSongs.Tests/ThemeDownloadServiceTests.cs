@@ -330,6 +330,20 @@ public sealed class ThemeDownloadServiceTests : IDisposable
             await h.Service.RunForSeriesAsync(series, CancellationToken.None));
     }
 
+    /// <summary>ThemerrDB is keyed by TMDB, so the service must hand the series' TMDB id to
+    /// the source along with the TVDB id.</summary>
+    [Fact]
+    public async Task TheTmdbIdIsPassedToTheSource()
+    {
+        var series = SeriesWithFolder("GoT", "121361");
+        series.SetProviderId(MetadataProvider.Tmdb, "1399");
+        var h = Build([series]);
+
+        await h.Service.RunAsync(null, CancellationToken.None);
+
+        Assert.Equal(new ThemeIds("121361", "1399"), Assert.Single(h.Provider.RequestedIds));
+    }
+
     // ---- upstream refusing everything ----------------------------------------------------
 
     /// <summary>Issue #22: tvthemes.plexapp.com began answering every request with a Cloudflare

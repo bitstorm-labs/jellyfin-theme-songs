@@ -1,4 +1,5 @@
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Common.Configuration;
 using MediaBrowser.Model.IO;
@@ -12,6 +13,7 @@ public class ThemeSongsScheduledTask(
     IProviderManager providerManager,
     IApplicationPaths appPaths,
     IFileSystem fileSystem,
+    IMediaEncoder mediaEncoder,
     ILoggerFactory loggerFactory) : IScheduledTask
 {
     public string Name => "Download theme songs";
@@ -28,12 +30,13 @@ public class ThemeSongsScheduledTask(
         try
         {
             using var http = PlexThemeProvider.CreateClient();
+            using var binaryHttp = YtDlpBinary.CreateClient();
 
             var store = new AttemptStore(
                 Path.Combine(appPaths.PluginConfigurationsPath, "ThemeSongs.attempts.json"),
                 loggerFactory.CreateLogger<AttemptStore>());
             var service = new ThemeDownloadService(
-                libraryManager, providerManager, new PlexThemeProvider(http), store, fileSystem,
+                libraryManager, providerManager, ThemeProviders.Create(http, binaryHttp, mediaEncoder.EncoderPath, loggerFactory), store, fileSystem,
                 loggerFactory.CreateLogger<ThemeDownloadService>());
 
             var written = await service.RunAsync(progress, cancellationToken).ConfigureAwait(false);

@@ -148,7 +148,30 @@ with a Cloudflare block page, from any network
 The plugin stops a run after 5 failures in a row, so the log gets one warning
 instead of one per series. It never marks a show as having no theme because of
 a 403, so it picks up where it left off once the source answers again. Themes
-you already have stay put.
+you already have stay put. To keep getting themes meanwhile, turn on the
+YouTube backup (below).
+
+## YouTube backup (ThemerrDB)
+
+Off by default. Turn on **Use YouTube as a backup** in the plugin settings and,
+whenever Plex has no theme for a show or refuses the request, the plugin:
+
+1. Looks the show up by its TMDB id in
+   [ThemerrDB](https://github.com/LizardByte/ThemerrDB), a community-maintained
+   list of theme videos (about 2,500 TV shows).
+2. Downloads that video's audio as MP3 with [yt-dlp](https://github.com/yt-dlp/yt-dlp).
+   Videos longer than 10 minutes are skipped.
+
+There is nothing to install. The plugin downloads the official standalone
+yt-dlp build for your system into its data folder, checks it against the
+release checksums, and refreshes it weekly, because YouTube changes often and
+old yt-dlp builds stop working. If you'd rather manage yt-dlp yourself, or the
+plugin can't fetch a build for your platform, set **yt-dlp path**. yt-dlp uses
+Jellyfin's own ffmpeg to make the MP3.
+
+Plex stays the first choice. If Plex fails 5 times in a row, the plugin stops
+asking it for the rest of that run. Downloading from YouTube may be against
+YouTube's terms of service; whether to turn this on is your call.
 
 ## Building from source
 
@@ -174,7 +197,9 @@ MIT — see [LICENSE](LICENSE).
 - Built on [Jellyfin](https://jellyfin.org/) (the Jellyfin project, GPL-2.0) and its
   `Jellyfin.Controller` plugin API.
 - Theme files come from [tvthemes.plexapp.com](https://tvthemes.plexapp.com), a
-  service run by Plex, Inc. The themes themselves belong to their respective
+  service run by Plex, Inc., and optionally from YouTube via
+  [ThemerrDB](https://github.com/LizardByte/ThemerrDB) (LizardByte) and
+  [yt-dlp](https://github.com/yt-dlp/yt-dlp). The themes themselves belong to their respective
   rights holders. This plugin only fetches them for personal use on your own server.
 - These are separate projects under their own terms. Theme Songs is not
   affiliated with or endorsed by Jellyfin or Plex.

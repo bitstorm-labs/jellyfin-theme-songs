@@ -1,0 +1,39 @@
+namespace Jellyfin.Plugin.ThemeSongs;
+
+/// <summary>Asks the primary source first and the fallback only when the primary has no theme.
+/// One instance lives for one run (a sweep or a single added series).</summary>
+/// <remarks>When the fallback answers, its verdict wins: a definite "no theme" from ThemerrDB is
+/// recorded even if Plex was unreachable. Otherwise a Plex that refuses everything (issue #22)
+/// would make every show transient forever and the sweep's failure streak would stop it before
+/// it reached the shows ThemerrDB does have.</remarks>
+public sealed class FallbackThemeProvider(IThemeProvider primary, IThemeProvider fallback) : IThemeProvider
+{
+    /// <summary>After this many primary failures in a row, stop asking the primary for the rest
+    /// of the run. A blocked source answers instantly but still costs a request per show.</summary>
+    public const int PrimaryGiveUpAfter = 5;
+
+    private int _primaryStreak;
+
+    public bool PrimaryGivenUp => _primaryStreak >= PrimaryGiveUpAfter;
+
+    public async Task<ThemeFetchResult> FetchAsync(ThemeIds ids, CancellationToken ct)
+    {
+        ThemeFetchResult? first = null;
+        if (!PrimaryGivenUp)
+        {
+            first = await primary.FetchAsync(ids, ct).ConfigureAwait(false);
+            if (first.Status == ThemeFetchStatus.Found) return first;
+            _primaryStreak = first.Status == ThemeFetchStatus.Transient ? _primaryStreak + 1 : 0;
+        }
+
+        var second = await fallback.FetchAsync(ids, ct).ConfigureAwait(false);
+        if (second.Status == ThemeFetchStatus.Found) return second;
+
+        var reason = first is null
+            ? $"ThemerrDB: {second.Reason} (Plex skipped after {PrimaryGiveUpAfter} failures in a row)"
+            : $"Plex: {first.Reason}; ThemerrDB: {second.Reason}";
+        return second.Status == ThemeFetchStatus.NotFound
+            ? ThemeFetchResult.NotFound(reason)
+            : ThemeFetchResult.Transient(reason);
+    }
+}

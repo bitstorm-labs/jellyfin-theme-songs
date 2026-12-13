@@ -87,8 +87,11 @@ public class ThemeDownloadService(
                     if (++unavailableStreak >= ConsecutiveUnavailableLimit)
                     {
                         logger.LogWarning(
-                            "The theme source failed {Count} lookups in a row (last: {Reason}). Stopping this run; the remaining series will be tried on the next run.",
-                            unavailableStreak, _lastUnavailableReason);
+                            "The theme source failed {Count} lookups in a row (last: {Reason}). Stopping this run; the remaining series will be tried on the next run.{Hint}",
+                            unavailableStreak, _lastUnavailableReason,
+                            ThemeSongsPlugin.Instance?.Configuration.EnableYouTubeFallback == true
+                                ? string.Empty
+                                : " If tvthemes.plexapp.com keeps refusing requests, turn on the YouTube backup (ThemerrDB) in the plugin settings.");
                         break;
                     }
                 }
@@ -152,7 +155,8 @@ public class ThemeDownloadService(
         ThemeFetchResult fetch;
         try
         {
-            fetch = await themeProvider.FetchAsync(tvdbId, ct).ConfigureAwait(false);
+            var ids = new ThemeIds(tvdbId, series.GetProviderId(MetadataProvider.Tmdb));
+            fetch = await themeProvider.FetchAsync(ids, ct).ConfigureAwait(false);
         }
         catch (HttpRequestException ex)
         {

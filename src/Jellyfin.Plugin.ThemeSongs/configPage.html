@@ -2,8 +2,9 @@
   <div data-role="content"><div class="content-primary">
     <p class="fieldDescription" style="margin-bottom:1.5em">
         Saves themes as <code>theme.mp3</code> in each series folder, so Jellyfin needs
-        <strong>write access</strong> to your TV library. Sources come from
-        tvthemes.plexapp.com &mdash; free, TV only, with gaps for very recent shows.
+        <strong>write access</strong> to your TV library. Themes come from
+        tvthemes.plexapp.com, with an optional YouTube backup (below) for shows Plex does not have
+        or when Plex refuses requests.
         An existing <code>theme.mp3</code> is never overwritten.
     </p>
     <form id="ThemeSongsConfigForm">
@@ -16,6 +17,23 @@
         <input is="emby-checkbox" type="checkbox" id="EnableItemAddedHook" />
         <span>Fetch a theme as soon as a series is added</span>
       </label>
+      <label class="checkboxContainer">
+        <input is="emby-checkbox" type="checkbox" id="EnableYouTubeFallback" />
+        <span>Use YouTube as a backup (ThemerrDB)</span>
+      </label>
+      <div class="fieldDescription checkboxFieldDescription" style="margin-bottom:1.5em">
+        When Plex has no theme or refuses the request, look the show up in
+        <a is="emby-linkbutton" class="button-link" href="https://github.com/LizardByte/ThemerrDB" target="_blank">ThemerrDB</a>,
+        a community list of theme videos, and download the audio from YouTube with
+        <a is="emby-linkbutton" class="button-link" href="https://github.com/yt-dlp/yt-dlp" target="_blank">yt-dlp</a>.
+        The plugin downloads the official yt-dlp build into its data folder and refreshes it weekly.
+        Shows need a TMDB id. Downloading from YouTube may be against YouTube's terms; you decide.
+      </div>
+      <div class="inputContainer">
+        <label class="inputLabel" for="YtDlpPath">yt-dlp path (optional)</label>
+        <input id="YtDlpPath" name="YtDlpPath" type="text" is="emby-input" placeholder="Leave empty to let the plugin manage it" />
+        <div class="fieldDescription">Only if you keep your own yt-dlp up to date, or the plugin cannot download one for your system.</div>
+      </div>
       <button is="emby-button" type="submit" class="raised button-submit block"><span>Save</span></button>
     </form>
 
@@ -30,6 +48,7 @@
         <ol class="fieldDescription">
           <li>Skip if a <code>theme.mp3</code> is already there.</li>
           <li>Look up its TVDB ID &mdash; no ID, no lookup.</li>
+          <li>With the YouTube backup on: if Plex has nothing, try ThemerrDB by TMDB ID. Videos over 10 minutes are skipped.</li>
           <li>Skip if it failed recently (see the retry interval).</li>
           <li>Download, throttled to about one request per second.</li>
           <li>Validate it is a real MP3 &mdash; a missing theme returns an error page, not a 404.</li>
@@ -55,6 +74,8 @@
       ApiClient.getPluginConfiguration(ThemeSongsPluginId).then(function (config) {
         document.querySelector('#RetryAfterDays').value = config.RetryAfterDays;
         document.querySelector('#EnableItemAddedHook').checked = config.EnableItemAddedHook;
+        document.querySelector('#EnableYouTubeFallback').checked = config.EnableYouTubeFallback;
+        document.querySelector('#YtDlpPath').value = config.YtDlpPath || '';
         Dashboard.hideLoadingMsg();
       }).catch(function (err) {
         Dashboard.hideLoadingMsg();
@@ -70,6 +91,8 @@
         var retryAfterDays = parseInt(document.querySelector('#RetryAfterDays').value, 10);
         config.RetryAfterDays = isNaN(retryAfterDays) || retryAfterDays < 1 ? 1 : retryAfterDays;
         config.EnableItemAddedHook = document.querySelector('#EnableItemAddedHook').checked;
+        config.EnableYouTubeFallback = document.querySelector('#EnableYouTubeFallback').checked;
+        config.YtDlpPath = document.querySelector('#YtDlpPath').value.trim();
         return ApiClient.updatePluginConfiguration(ThemeSongsPluginId, config);
       }).then(Dashboard.processPluginConfigurationUpdateResult).catch(function (err) {
         Dashboard.hideLoadingMsg();

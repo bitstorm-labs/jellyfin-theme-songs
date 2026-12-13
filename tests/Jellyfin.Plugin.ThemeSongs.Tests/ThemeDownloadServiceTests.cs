@@ -330,6 +330,20 @@ public sealed class ThemeDownloadServiceTests : IDisposable
             await h.Service.RunForSeriesAsync(series, CancellationToken.None));
     }
 
+    /// <summary>ThemerrDB is keyed by TMDB, so the service must hand the series' TMDB id to
+    /// the source along with the TVDB id.</summary>
+    [Fact]
+    public async Task TheTmdbIdIsPassedToTheSource()
+    {
+        var series = SeriesWithFolder("GoT", "121361");
+        series.SetProviderId(MetadataProvider.Tmdb, "1399");
+        var h = Build([series]);
+
+        await h.Service.RunAsync(null, CancellationToken.None);
+
+        Assert.Equal(new ThemeIds("121361", "1399"), Assert.Single(h.Provider.RequestedIds));
+    }
+
     // ---- upstream refusing everything ----------------------------------------------------
 
     /// <summary>Issue #22: tvthemes.plexapp.com began answering every request with a Cloudflare
@@ -355,6 +369,21 @@ public sealed class ThemeDownloadServiceTests : IDisposable
         var reloaded = new AttemptStore(h.AttemptsPath);
         await reloaded.LoadAsync(CancellationToken.None);
         Assert.All(series, s => Assert.True(reloaded.ShouldTry(s.GetProviderId(MetadataProvider.Tvdb)!, 7, DateTimeOffset.UtcNow)));
+    }
+
+    /// <summary>Review finding: an HttpClient timeout surfaces as TaskCanceledException, not a
+    /// status. It must count toward the streak, or a tarpitting source stalls every series.</summary>
+    [Fact]
+    public async Task TimeoutsCountTowardTheStreak()
+    {
+        var series = Enumerable.Range(0, 20)
+            .Select(i => SeriesWithFolder($"T{i}", (500 + i).ToString(System.Globalization.CultureInfo.InvariantCulture)))
+            .ToList();
+        var h = Build(series, _ => throw new TaskCanceledException("timeout"));
+
+        await h.Service.RunAsync(null, CancellationToken.None);
+
+        Assert.Equal(ThemeDownloadService.ConsecutiveUnavailableLimit, h.Provider.Requested.Count);
     }
 
     /// <summary>Scattered failures are a flaky hour, not a dead source: any answer the upstream

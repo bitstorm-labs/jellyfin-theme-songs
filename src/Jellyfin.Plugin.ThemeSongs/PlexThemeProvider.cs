@@ -32,6 +32,8 @@ public class PlexThemeProvider(HttpClient client) : IThemeProvider
         return http;
     }
 
+    public Task<ThemeFetchResult> FetchAsync(ThemeIds ids, CancellationToken ct) => FetchAsync(ids.Tvdb, ct);
+
     public async Task<ThemeFetchResult> FetchAsync(string tvdbId, CancellationToken ct)
     {
         var escapedId = Uri.EscapeDataString(tvdbId);

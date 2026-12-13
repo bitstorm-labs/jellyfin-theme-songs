@@ -87,8 +87,11 @@ public class ThemeDownloadService(
                     if (++unavailableStreak >= ConsecutiveUnavailableLimit)
                     {
                         logger.LogWarning(
-                            "The theme source failed {Count} lookups in a row (last: {Reason}). Stopping this run; the remaining series will be tried on the next run.",
-                            unavailableStreak, _lastUnavailableReason);
+                            "The theme source failed {Count} lookups in a row (last: {Reason}). Stopping this run; the remaining series will be tried on the next run.{Hint}",
+                            unavailableStreak, _lastUnavailableReason,
+                            ThemeSongsPlugin.Instance?.Configuration.EnableYouTubeFallback == true
+                                ? string.Empty
+                                : " If tvthemes.plexapp.com keeps refusing requests, turn on the YouTube backup (ThemerrDB) in the plugin settings.");
                         break;
                     }
                 }
@@ -152,13 +155,22 @@ public class ThemeDownloadService(
         ThemeFetchResult fetch;
         try
         {
-            fetch = await themeProvider.FetchAsync(tvdbId, ct).ConfigureAwait(false);
+            var ids = new ThemeIds(tvdbId, series.GetProviderId(MetadataProvider.Tmdb));
+            fetch = await themeProvider.FetchAsync(ids, ct).ConfigureAwait(false);
         }
         catch (HttpRequestException ex)
         {
             // Transient: do NOT record a failure, so it retries on the next run.
             logger.LogWarning(ex, "Theme fetch failed for {Series}", series.Name);
             _lastUnavailableReason = ex.Message;
+            return Outcome.Unavailable;
+        }
+        catch (OperationCanceledException ex) when (!ct.IsCancellationRequested)
+        {
+            // An HttpClient timeout, not this run being cancelled. Same as any other failure to
+            // answer: not recorded, and it counts toward the stop-after-a-streak rule.
+            logger.LogWarning(ex, "Theme lookup for {Series} timed out; will retry on the next run.", series.Name);
+            _lastUnavailableReason = "request timed out";
             return Outcome.Unavailable;
         }
 

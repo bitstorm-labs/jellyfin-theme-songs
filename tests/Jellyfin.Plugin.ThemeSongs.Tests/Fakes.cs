@@ -55,9 +55,14 @@ internal sealed class FakeThemeProvider(Func<string, ThemeFetchResult> respond) 
     /// assertion for "this series was skipped without a fetch".</summary>
     public List<string> Requested { get; } = [];
 
-    public async Task<ThemeFetchResult> FetchAsync(string tvdbId, CancellationToken ct)
+    /// <summary>The full ids of every request, for tests that care about the TMDB id.</summary>
+    public List<ThemeIds> RequestedIds { get; } = [];
+
+    public async Task<ThemeFetchResult> FetchAsync(ThemeIds ids, CancellationToken ct)
     {
+        var tvdbId = ids.Tvdb;
         Requested.Add(tvdbId);
+        RequestedIds.Add(ids);
         // Yield so a throwing responder surfaces as a faulted task rather than a synchronous
         // throw, matching how a real HttpClient failure reaches the caller.
         await Task.Yield();

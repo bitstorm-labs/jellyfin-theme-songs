@@ -22,4 +22,13 @@ public class PluginConfiguration : BasePluginConfiguration
 
     /// <summary>Fetch a theme as soon as a new series is added.</summary>
     public bool EnableItemAddedHook { get; set; } = true;
+
+    /// <summary>When Plex has no theme (or refuses the request), look the show up in ThemerrDB
+    /// and download its theme from YouTube with yt-dlp. Off by default: it downloads and runs
+    /// a third-party program and fetches audio from YouTube.</summary>
+    public bool EnableYouTubeFallback { get; set; }
+
+    /// <summary>Path to a yt-dlp the user maintains. Empty: the plugin downloads the official
+    /// standalone build into its data folder and refreshes it weekly.</summary>
+    public string YtDlpPath { get; set; } = string.Empty;
 }

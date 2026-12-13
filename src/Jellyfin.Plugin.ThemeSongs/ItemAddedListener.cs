@@ -2,6 +2,7 @@ using MediaBrowser.Common.Configuration;
 using MediaBrowser.Controller.Entities;
 using MediaBrowser.Controller.Entities.TV;
 using MediaBrowser.Controller.Library;
+using MediaBrowser.Controller.MediaEncoding;
 using MediaBrowser.Controller.Providers;
 using MediaBrowser.Model.Entities;
 using MediaBrowser.Model.IO;
@@ -15,6 +16,7 @@ public class ItemAddedListener(
     IProviderManager providerManager,
     IApplicationPaths appPaths,
     IFileSystem fileSystem,
+    IMediaEncoder mediaEncoder,
     ILoggerFactory loggerFactory) : IHostedService
 {
     private static readonly TimeSpan Throttle = TimeSpan.FromSeconds(1);
@@ -75,6 +77,7 @@ public class ItemAddedListener(
                 gateAcquired = true;
 
                 using var http = PlexThemeProvider.CreateClient();
+                using var binaryHttp = YtDlpBinary.CreateClient();
 
                 var store = new AttemptStore(
                     Path.Combine(appPaths.PluginConfigurationsPath, "ThemeSongs.attempts.json"),
@@ -82,7 +85,7 @@ public class ItemAddedListener(
                 await store.LoadAsync(ct).ConfigureAwait(false);
 
                 var service = new ThemeDownloadService(
-                    libraryManager, providerManager, new PlexThemeProvider(http), store, fileSystem,
+                    libraryManager, providerManager, ThemeProviders.Create(http, binaryHttp, mediaEncoder.EncoderPath, loggerFactory), store, fileSystem,
                     loggerFactory.CreateLogger<ThemeDownloadService>());
 
                 var outcome = ThemeDownloadService.Outcome.Skipped;

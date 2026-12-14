@@ -114,8 +114,8 @@ Jellyfin.
 ### Installing or upgrading manually
 
 Build from source (see below), then place the DLL in
-`<jellyfin-config>/plugins/Theme Songs_<version>/` — for example
-`plugins/Theme Songs_1.2.2.0/`.
+`<jellyfin-config>/plugins/Theme Songs_<version>/`, where `<version>` is the
+four-part version you're installing (for example `Theme Songs_1.4.0.0`).
 
 > **Stop Jellyfin before replacing the DLL.** Overwriting the file while the
 > server is running corrupts the memory-mapped assembly, and Jellyfin logs a
@@ -124,7 +124,7 @@ Build from source (see below), then place the DLL in
 >
 > ```bash
 > docker stop jellyfin
-> cp Jellyfin.Plugin.ThemeSongs.dll "…/plugins/Theme Songs_1.2.2.0/"
+> cp Jellyfin.Plugin.ThemeSongs.dll "…/plugins/Theme Songs_<version>/"
 > docker start jellyfin
 > ```
 

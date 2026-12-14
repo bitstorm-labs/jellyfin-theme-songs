@@ -75,7 +75,9 @@ library as themeless until the interval expires.
 
 ## Requirements
 
-- **Jellyfin 10.11 or later** (the manifest's target ABI is 10.11.0.0). 1.0.3 runs on Jellyfin 12.2. Current version: **1.0.3**.
+- **Jellyfin 10.11 or later** (the manifest's target ABI is 10.11.0.0; it also runs on
+  Jellyfin 12). The latest version is on the
+  [releases page](https://github.com/bitstorm-labs/jellyfin-theme-songs/releases/latest).
 - The Jellyfin server process needs **write access** to your TV library
   folders — that's where `theme.mp3` files get created.
 
@@ -87,6 +89,10 @@ Configure from Jellyfin's dashboard under Plugins → Theme Songs:
 |---|---|---|
 | `RetryAfterDays` | 7 | Days to wait before retrying a series whose theme wasn't found last time. |
 | `EnableItemAddedHook` | on | Fetch a theme as soon as a new series is added, instead of waiting for the next nightly sweep. |
+| `PlexServerUrl` | empty | Your own Plex server's address, for example `http://192.168.1.10:32400`. Optional; see below. |
+| `PlexToken` | empty | Token for that Plex server. Sent only to that address, in a header. |
+| `EnableYouTubeFallback` | off | Use ThemerrDB + yt-dlp when Plex has no theme. See below. |
+| `YtDlpPath` | empty | Your own yt-dlp binary. Empty means the plugin downloads and verifies one. |
 
 ## Installation
 
@@ -109,7 +115,7 @@ Jellyfin.
 
 Build from source (see below), then place the DLL in
 `<jellyfin-config>/plugins/Theme Songs_<version>/` — for example
-`plugins/Theme Songs_1.0.3.0/`.
+`plugins/Theme Songs_1.2.2.0/`.
 
 > **Stop Jellyfin before replacing the DLL.** Overwriting the file while the
 > server is running corrupts the memory-mapped assembly, and Jellyfin logs a
@@ -118,7 +124,7 @@ Build from source (see below), then place the DLL in
 >
 > ```bash
 > docker stop jellyfin
-> cp Jellyfin.Plugin.ThemeSongs.dll "…/plugins/Theme Songs_1.0.3.0/"
+> cp Jellyfin.Plugin.ThemeSongs.dll "…/plugins/Theme Songs_1.2.2.0/"
 > docker start jellyfin
 > ```
 
